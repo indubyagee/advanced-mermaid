@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.1 — 2026-11-25
+
 ### Fixed
 
 - Prevent Live Preview from flickering or jumping when scrolling past tall diagrams.
