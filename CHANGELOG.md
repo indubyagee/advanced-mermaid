@@ -2,14 +2,12 @@
 
 ## Unreleased
 
-### Added
-
-- Embed vault `.mmd` diagrams in notes and edit the shared file in the inline or full-screen Live Editor.
-
 ## 0.4.1
 
 ### Added
 
+- Highlight Mermaid source according to the active diagram across all 33 families, including keywords, labels, relationships, and structured values.
+- Embed vault `.mmd` diagrams in notes and edit the shared file in the inline or full-screen Live Editor.
 - Open standalone `.mmd` files in the full-screen Live Editor and save source edits in the vault.
 - Open Advanced Mermaid settings, delete a diagram with undo, and format flowchart source from the Live Editor.
 - Preview preset colors in the Live Editor and edit or delete each saved preset from its settings row.
