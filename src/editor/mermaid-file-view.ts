@@ -3,6 +3,7 @@ import { history } from '@codemirror/commands';
 import { EditorState, Transaction } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import type { AdvancedMermaidSettings } from '../settings';
+import { createDetachedEl } from '../dom';
 import { retainDraft } from './drafts';
 import { LiveEditor } from './live-editor';
 import { sourceBridge, sourceChange } from './source-bridge';
@@ -14,15 +15,17 @@ interface FileSession {
 	parent: EditorView;
 	editor: LiveEditor;
 	baseline: string;
+	newline: string;
 	saves: Promise<void>;
 	conflicted: boolean;
 	writing?: string;
 }
 
 const normalized = (source: string): string => source.replace(/\r\n?/g, '\n');
+const firstNewline = (source: string): string | undefined => /\r\n|\r|\n/.exec(source)?.[0];
 
 // Preserve the original bytes on either side of the edit, including mixed line endings.
-export function updateFileSource(previous: string, next: string): string {
+export function updateFileSource(previous: string, next: string, fallbackNewline = '\n'): string {
 	const change = sourceChange(normalized(previous), next);
 	if (!change) return previous;
 	const rawOffset = (position: number): number => {
@@ -34,7 +37,7 @@ export function updateFileSource(previous: string, next: string): string {
 	};
 	const from = rawOffset(change.from);
 	const to = rawOffset(change.to);
-	const newline = /\r\n|\r|\n/.exec(previous.slice(from, to))?.[0] ?? /\r\n|\r|\n/.exec(previous)?.[0] ?? '\n';
+	const newline = firstNewline(previous.slice(from, to)) ?? firstNewline(previous) ?? fallbackNewline;
 	return previous.slice(0, from) + change.insert.replaceAll('\n', newline) + previous.slice(to);
 }
 
@@ -56,7 +59,7 @@ export class MermaidFileView extends TextFileView {
 	getViewType(): string { return mermaidFileViewType; }
 	canAcceptExtension(extension: string): boolean { return extension === 'mmd'; }
 	getViewData(): string {
-		return this.session ? updateFileSource(this.session.baseline, this.session.parent.state.doc.toString()) : this.data;
+		return this.session ? updateFileSource(this.session.baseline, this.session.parent.state.doc.toString(), this.session.newline) : this.data;
 	}
 
 	setViewData(data: string, clear: boolean): void {
@@ -80,7 +83,7 @@ export class MermaidFileView extends TextFileView {
 		}
 
 		const parent = new EditorView({
-			parent: this.contentEl.ownerDocument.createElement('div'),
+			parent: createDetachedEl(this.contentEl.ownerDocument, 'div'),
 			state: EditorState.create({ doc: normalized(data), extensions: [history(), EditorView.updateListener.of(update => {
 				if (!update.docChanged || this.session?.parent !== update.view) return;
 				this.session.editor.syncFromParent(update);
@@ -91,7 +94,7 @@ export class MermaidFileView extends TextFileView {
 		const editor = new LiveEditor(this.app, this.settings, bridge, () => file.path, () => {
 			if (editor.canClose()) this.leaf.detach();
 		});
-		this.session = { file, parent, editor, baseline: data, saves: Promise.resolve(), conflicted: false };
+		this.session = { file, parent, editor, baseline: data, newline: firstNewline(data) ?? '\n', saves: Promise.resolve(), conflicted: false };
 		this.owners.set(file, this);
 		this.status = this.contentEl.createDiv({ attr: { role: 'status' } });
 		this.contentEl.append(editor.element);
@@ -112,7 +115,7 @@ export class MermaidFileView extends TextFileView {
 	private async persist(session: FileSession): Promise<void> {
 		if (this.session !== session || session.conflicted) return;
 		const baseline = session.baseline;
-		const source = updateFileSource(baseline, session.parent.state.doc.toString());
+		const source = updateFileSource(baseline, session.parent.state.doc.toString(), session.newline);
 		if (source === baseline) return;
 		session.writing = source;
 		try {
@@ -148,6 +151,7 @@ export class MermaidFileView extends TextFileView {
 			return;
 		}
 		session.baseline = source;
+		session.newline = firstNewline(source) ?? session.newline;
 		this.data = source;
 		const changes = sourceChange(previous, normalized(source));
 		if (changes) session.parent.dispatch({ changes, annotations: [Transaction.remote.of(true), Transaction.addToHistory.of(false)] });

@@ -94,6 +94,12 @@ export class FullScreenEditor {
 				this.active = undefined;
 				if (this.disposed) return;
 				if (!current()) {
+					if (editor.isDeletingFence()) {
+						editor.destroy();
+						lost();
+						void this.workspace.revealLeaf(origin).catch(() => {});
+						return;
+					}
 					editor.destroy('Originating note or diagram closed');
 					lost();
 					return;
@@ -117,6 +123,7 @@ export class FullScreenEditor {
 	sourceLost(editor: LiveEditor): void {
 		if (this.active?.editor !== editor) return;
 		const { view, observer } = this.active;
+		if (editor.isDeletingFence()) { view.leaf.detach(); return; }
 		this.active = undefined;
 		observer.disconnect();
 		editor.destroy('Originating note or diagram closed');
