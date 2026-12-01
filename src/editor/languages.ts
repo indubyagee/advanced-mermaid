@@ -2,22 +2,10 @@ import { StreamLanguage, syntaxHighlighting, HighlightStyle, type StringStream }
 import * as hostLanguage from '@codemirror/language';
 import type { Extension } from '@codemirror/state';
 import { Tag, tags } from '@lezer/highlight';
-import { DIAGRAM_SYNTAX } from './syntax/catalog';
-
-const declarations = new Set([...DIAGRAM_SYNTAX.map(item => item.declaration.toLowerCase()),
-	'graph', 'flowchart-elk', 'xychart', 'sankey', 'block', 'packet', 'architecture', 'radar',
-	'treemap', 'treeview', 'venn', 'cynefin', 'wardley', 'swimlane', 'ishikawa', 'usecase',
-]);
-const keywords = new Set(('participant actor activate deactivate create destroy as subgraph end classDef style class click linkStyle direction ' +
-	'Note note left right of over loop alt else opt par and critical option break box rect autonumber ' +
-	'state title accTitle accDescr section dateFormat axisFormat excludes includes todayMarker tickInterval ' +
-	'commit branch checkout switch merge cherry-pick reset id tag type order showData ' +
-	'requirement functionalRequirement interfaceRequirement performanceRequirement physicalRequirement designConstraint element ' +
-	'text risk verifymethod contains copies derives satisfies verifies refines traces ' +
-	'x-axis y-axis line bar quadrant-1 quadrant-2 quadrant-3 quadrant-4 columns space ' +
-	'group service junction in out icon label pos value target root module rule axis curve showLegend ' +
-	'Person Person_Ext System System_Ext Container Component Rel Boundary System_Boundary Container_Boundary Deployment_Node ' +
-	'LR TD TB BT RL horizontal vertical').split(/\s+/));
+import {
+	mermaidBodyAllowsMultilineQuote, mermaidBodyToken, mermaidHeader, mermaidLabelToken,
+	startMermaidBody, startMermaidLine, type MermaidBodyState,
+} from './mermaid-highlighting';
 
 function quoted(stream: StringStream, state: { quote: string | null }, yaml = false): void {
 	while (!stream.eol()) {
@@ -88,44 +76,77 @@ const frontmatterKeyTag = Tag.define();
 const frontmatterValueTag = Tag.define();
 
 const mermaid = StreamLanguage.define({
-	startState: () => ({ preamble: true, frontmatter: null as FrontmatterState | null, directive: false, quote: null as string | null }),
-	copyState: state => ({ ...state, frontmatter: state.frontmatter && { ...state.frontmatter } }),
+	startState: () => ({
+		preamble: true, awaitingDeclaration: true, frontmatter: null as FrontmatterState | null,
+		directive: false, directiveQuote: null as string | null, quote: null as string | null,
+		body: null as MermaidBodyState | null,
+	}),
+	copyState: state => ({
+		...state, frontmatter: state.frontmatter && { ...state.frontmatter }, body: state.body && { ...state.body },
+	}),
 	tokenTable: { declaration: tags.typeName, 'frontmatter-key': frontmatterKeyTag, 'frontmatter-value': frontmatterValueTag, directive: tags.processingInstruction },
 	token(stream, state) {
 		if (state.preamble) {
 			if (stream.match(/^[ \t]+$/)) return null;
 			state.preamble = false;
-			if (stream.match(/^\uFEFF?---\s*$/)) {
+			if (stream.match(/^\uFEFF?---[ \t]*$/)) {
 				state.frontmatter = { quote: null, flowDepth: 0, keyAllowed: true, indent: 0, blockIndent: null };
 				return null;
 			}
+			if (stream.eat('\uFEFF')) return null;
 		}
 		if (state.frontmatter) {
-			if (stream.sol() && !state.frontmatter.quote && stream.match(/^(?:---|\.\.\.)\s*$/)) {
+			if (stream.sol() && !state.frontmatter.quote && stream.match(/^(?:---|\.\.\.)[ \t]*$/)) {
 				state.frontmatter = null;
 				return null;
 			}
 			return frontmatterToken(stream, state.frontmatter);
 		}
+		if (stream.sol() && state.body) startMermaidLine(state.body, Boolean(state.quote));
 		if (state.quote) { quoted(stream, state); return 'string'; }
 		if (stream.eatSpace()) return null;
+		// Labels own their content, including directive-like text and arrow glyphs.
+		if (state.body?.label && !state.body.label.trim && stream.peek() !== '"' && stream.peek() !== "'") {
+			return mermaidLabelToken(stream, state.body);
+		}
 		if (state.directive || stream.match('%%{')) {
-			state.directive = !stream.match(/^.*?}%%/);
-			if (state.directive) stream.skipToEnd();
+			state.directive = true;
+			while (!stream.eol()) {
+				if (state.directiveQuote) {
+					const next = stream.next();
+					if (next === '\\') stream.next();
+					else if (next === state.directiveQuote) state.directiveQuote = null;
+				} else if (stream.match('}%%')) {
+					state.directive = false;
+					break;
+				} else {
+					const next = stream.next();
+					if (next === '"' || next === "'") state.directiveQuote = next;
+				}
+			}
 			return 'directive';
 		}
 		if (stream.match('%%')) { stream.skipToEnd(); return 'comment'; }
-		if (stream.peek() === '"' || stream.peek() === "'") { state.quote = stream.next()!; quoted(stream, state); return 'string'; }
-		if (stream.match(/(?:[<|}]+|[ox*](?=[-=.]{2}))?[-=.]+(?:[>|ox*{]+|\))?/)) return 'operator';
-		// Consume identifiers whole so a node such as `weekend` is not a keyword suffix.
-		const word = stream.match(/^[\p{L}_][\p{L}\p{N}_]*(?:-[\p{L}\p{N}_]+)*/u);
-		if (word && typeof word !== 'boolean') {
-			const value = word[0];
-			return declarations.has(value.toLowerCase()) ? 'declaration' : keywords.has(value) ? 'keyword' : null;
+		if (state.awaitingDeclaration) {
+			state.awaitingDeclaration = false;
+			const match = stream.match(/^[\w-]+(?=[ \t:;]|%%|$)/, false);
+			const header = Array.isArray(match) ? match[0] : undefined;
+			const declaration = header && mermaidHeader(header);
+			if (header && declaration && stream.match(header)) {
+				state.body = startMermaidBody(header, declaration);
+				return 'declaration';
+			}
 		}
-		if (stream.match(/[{}[\]()|:;,]/)) return 'operator';
-		if (stream.match(/\d+(?:\.\d+)?/)) return 'number';
-		stream.next(); return null;
+		if (stream.peek() === '"' || stream.peek() === "'") {
+			state.quote = stream.next()!;
+			quoted(stream, state);
+			if (!mermaidBodyAllowsMultilineQuote(state.body)) state.quote = null;
+			return 'string';
+		}
+		if (state.body?.label) return mermaidLabelToken(stream, state.body);
+		if (state.body) return mermaidBodyToken(stream, state.body);
+		if (!stream.match(/^[^%"']+/)) stream.next();
+		return null;
 	},
 });
 const css = StreamLanguage.define({
