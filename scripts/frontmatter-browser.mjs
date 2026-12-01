@@ -17,8 +17,11 @@ export async function runFrontmatterChecks(page) {
 			open(label);
 			const example = tab.containerEl.querySelector('.advanced-mermaid-settings-example');
 			if (example.open || example.querySelector('svg.pele')) failures.push(label + ' loads before disclosure');
-			example.open = true;
-			await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+			await new Promise((resolve, reject) => {
+				const timeout = setTimeout(() => reject(new Error(label + ' disclosure did not toggle')), 1500);
+				example.addEventListener('toggle', () => { clearTimeout(timeout); resolve(); }, { once: true });
+				example.open = true;
+			});
 			if (!example.querySelector('svg.pele')) failures.push(label + ' preview');
 			open('Advanced');
 			if (example.querySelector('svg.pele') || tab.containerEl.querySelector('svg.pele')) failures.push(label + ' preview remains mounted');
