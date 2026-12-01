@@ -149,7 +149,7 @@ The inline editor opens for complete, top-level `mermaid` and `pele` blocks in L
 
 ## Preset classes
 
-Select an alias to edit or delete it, or select **Create preset** for a new entry. The form and **Edit preset text** dialog save a complete validated library. Deletion requires confirmation. **Show generated code** displays the saved library as read-only text. [Preset class syntax and supported diagram types](preset-classes.md)
+Select **Edit** or **Delete** on a saved alias, or use **Create preset** for a new entry. The form and **Edit preset text** dialog save a complete validated library. Deletion requires confirmation. **Show generated code** displays the saved library as read-only text. [Preset class syntax and supported diagram types](preset-classes.md)
 
 The plugin uses the 42 built-in classes when a vault has no saved preset library. An explicit empty library stays empty after reload. Existing display/style/editor settings and newer-schema overwrite protection remain.
 
