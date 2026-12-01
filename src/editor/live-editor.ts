@@ -64,7 +64,7 @@ export class LiveEditor {
 	private cancelCssTimer?: () => void;
 
 	constructor(private readonly app: App, private readonly settings: () => AdvancedMermaidSettings, private readonly bridge: SourceBridge,
-		private readonly file: () => string, private readonly close: () => void, toggleFullScreen?: () => void) {
+		private readonly file: () => string, private readonly close: () => void, toggleFullScreen?: () => void, fileBacked = false) {
 		const doc = bridge.parent.dom.ownerDocument;
 		this.element = createDetachedEl(doc, 'div', { cls: 'advanced-mermaid-editor' });
 		applyEditorStyle(this.element, settings().liveEditor.style);
@@ -81,7 +81,7 @@ export class LiveEditor {
 		const actions = header.createDiv({ cls: 'advanced-mermaid-editor-actions' });
 		this.button(actions, 'Settings', () => { void openAdvancedMermaidSettings(this.app); });
 		this.button(actions, 'Format', () => this.format());
-		this.button(actions, 'Delete Diagram', () => this.confirmDelete());
+		if (!fileBacked) this.button(actions, 'Delete Diagram', () => this.confirmDelete());
 		const outputs = header.createDiv({ attr: { role: 'tablist', 'aria-label': 'Preview format' } });
 		for (const mode of ['pele', 'svg'] as const) this.tab(outputs, mode === 'svg' ? 'SVG' : 'Pele', () => this.selectOutput(mode), mode === 'pele');
 		const syntaxHost = this.element.createDiv();
@@ -207,6 +207,17 @@ export class LiveEditor {
 	}
 	isDeletingFence(): boolean { return this.deletingFence; }
 	hasPendingDraft(): boolean { return this.cssDirty || this.conflict || this.nested.composing; }
+	isComposing(): boolean { return this.nested.composing; }
+	recoveryDraft(reason: string): { file: string; source: string; css: string; reason: string } {
+		return { file: this.file(), source: this.inputMode === 'mermaid' ? this.nested.state.doc.toString() : this.sourceBaseline, css: this.css, reason };
+	}
+	resetFromSource(): void {
+		this.clearCssTimer();
+		this.cssDirty = false;
+		this.conflict = false;
+		this.invalid = false;
+		this.sync({ force: true });
+	}
 	sourceAvailable(): boolean { return !!this.bridge.range(); }
 	private button(host: HTMLElement, text: string, action: () => void): HTMLButtonElement {
 		const button = host.createEl('button', { text, attr: { type: 'button' } }); button.addEventListener('click', action); return button;
@@ -456,7 +467,7 @@ export class LiveEditor {
 	}
 	destroy(recoveryReason?: string): void {
 		if (this.disposed) return;
-		if (recoveryReason || this.cssDirty || this.conflict) retainDraft({ file: this.file(), source: this.inputMode === 'mermaid' ? this.nested.state.doc.toString() : this.sourceBaseline, css: this.css, reason: recoveryReason ?? 'Editor closed with an unsaved draft' });
+		if (recoveryReason || this.cssDirty || this.conflict) retainDraft(this.recoveryDraft(recoveryReason ?? 'Editor closed with an unsaved draft'));
 		this.disposed = true;
 		this.deleteDialog?.close();
 		this.deleteDialog = undefined;

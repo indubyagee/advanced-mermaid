@@ -26,6 +26,7 @@ export class MarkdownRenderChild {
 }
 
 export class TFolder { constructor(readonly path = '/') {} }
+export class TFile { constructor(readonly path: string, readonly extension: string) {} }
 export class Component extends MarkdownRenderChild { constructor() { super(undefined as unknown as HTMLElement); } }
 export class ItemView extends Component {}
 export class TextFileView extends ItemView {}
@@ -55,6 +56,7 @@ export class Plugin extends Component {
 	addCommand(_command: unknown): void {}
 	addSettingTab(_tab: unknown): void {}
 	registerEvent(_event: unknown): void {}
+	registerMarkdownPostProcessor(_processor: unknown): void {}
 	registerMarkdownCodeBlockProcessor(language: string, handler: (source: string, element: HTMLElement, context: unknown) => void, sortOrder = 0): void {
 		this.processors.set(language, { handler, sortOrder });
 		this.register(() => { this.processors.delete(language); });
