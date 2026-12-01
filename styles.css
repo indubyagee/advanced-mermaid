@@ -280,6 +280,7 @@
 	gap: 6px;
 }
 .advanced-mermaid-editor-header { justify-content: space-between; margin-bottom: 12px; }
+.advanced-mermaid-editor-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .advanced-mermaid-editor-header [aria-label="Preview format"] { margin-inline-start: auto; }
 .advanced-mermaid-full-screen-action {
 	display: flex;
