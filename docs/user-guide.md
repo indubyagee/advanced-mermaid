@@ -28,18 +28,13 @@ Open the note in **Live Preview**. You can select it using the view icon in Obsi
 
 You can open one Live editor per note pane. Reading view and note embeds show the rendered diagram. **Source mode** shows the original Markdown.
 
-Select a standalone `.mmd` file in the file explorer to open it directly in the full-screen Live Editor. Changes save back to the file as Mermaid source. If the file changes on disk while you have unsaved edits, the editor pauses autosave and offers **Recover draft and reload file**.
-
-To embed a Mermaid file in a note, write `![[diagram.mmd]]` or `![[Diagrams/diagram.mmd]]`. In Live Preview, choose **Live editor** to edit inside the note, or **Open full-screen** to open a dedicated tab. Reading view also offers **Open full-screen**. Move the note cursor into the embed to edit its wikilink. Diagram edits and diagram undo apply to the `.mmd` file, and other embeds update when the file changes. Select the editor already open for that file to continue an existing session.
-
 ![Advanced Mermaid’s Live editor with Mermaid source above a rendered flowchart](media/preview-light-flowchart.png)
 
 In the Live editor, use the **Mermaid** tab to write diagram text. Edits go directly into the note and share its undo history. The **Pele** tab shows the rendered diagram, and **SVG** shows its read-only vector markup. Use **CSS** for styles that apply to this block only.
 
 - Select **Open full-screen** to move the editor and its preview to a dedicated tab. Keep the source note open in Live Preview, then use **Return to note** to continue editing there. If the source note closes, switches to Reading view, or loses the block, copy any recovery text before closing the dedicated tab.
 - Use **Diagram** to select a family and **Orientation** to apply its direction when available. **Component** inserts a snippet, **Presets / Palette** offers saved classes and series colors, and **Syntax Docs** opens the diagram reference. **Insert configuration** adds editable YAML at the top of the block. Review the body after switching families. [Live editor syntax controls](live-editor-syntax.md)
-- Select **Settings** to open Advanced Mermaid settings. **Format** indents flowcharts and quotes simple labels. In a fenced note block, **Delete Diagram** asks before removing the block. Undo restores the deleted source.
-- Select **Render now** or press **Ctrl+Enter** or **Cmd+Enter** if you want to refresh immediately. Press **Esc** to return to the rendered diagram in a note or close a standalone editor. **Tab** indents source lines with a tab or four spaces, following Obsidian’s **Indent using tabs** setting. **Shift+Tab** outdents them.
+- Select **Render now** or press **Ctrl+Enter** or **Cmd+Enter** if you want to refresh immediately. Press **Esc** to return to the rendered diagram. **Tab** indents source lines with a tab or four spaces, following Obsidian’s **Indent using tabs** setting. **Shift+Tab** outdents them.
 - Use the arrows next to block headers to fold or expand indented source. **Ctrl+Shift+[** folds and **Ctrl+Shift+]** expands. On macOS, use **Cmd+Alt+[** and **Cmd+Alt+]**. Guides follow Obsidian’s **Indent visual width** and appear beneath expanded arrows. Indent guides and fold arrows have separate light and dark colors under **Live Editor → Editor appearance**.
 - Use **+**, **−**, and **Reset zoom** to inspect a diagram. After zooming, drag to pan or focus the diagram and use the arrow keys. Change the buttons’ corner and orientation under **General → Zoom controls**. [Zoom controls](settings-menu.md#zoom-controls)
 - In Advanced Mermaid settings, use **Editor layout** to choose **Auto**, **Side by side**, or **Stacked**. Narrow panes stack the source and preview. Set **Open editor** to **Focused block** if you want the Live editor to open when you enter a diagram block. [Live editor settings](settings-menu.md#live-editor)
@@ -75,19 +70,6 @@ To change a diagram setting such as the spacing between flowchart nodes, use **I
 A preset class is a named combination of colors and border settings. In the starter flowchart, change `B[Review]` to `B[Review]:::PRESET3` to apply the built-in **PRESET3** style to the Review box. If you already have a custom library, use an alias from your own list.
 
 Open **Preset classes** in Advanced Mermaid settings to create, edit, or view aliases. Use the same alias wherever you want the same style. Aliases are case-sensitive. [Preset class examples and supported diagram types](preset-classes.md)
-
-### Animate a flowchart edge or add an icon
-
-Give an edge an ID, then set `animate: true` or `animation: fast` or `slow`. Use `lucide:<name>` for an icon available locally in Obsidian.
-
-```mermaid
-flowchart LR
-    A e1@--> B
-    e1@{ animation: fast }
-    B@{ icon: "lucide:star", label: "Done" }
-```
-
-SVG and PNG exports capture the diagram as a still image and include any resolved icons.
 
 ## Export a diagram
 

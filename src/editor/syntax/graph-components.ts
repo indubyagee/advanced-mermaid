@@ -34,7 +34,6 @@ const edges = snippets('Connections', [
 	['Bidirectional arrow', 'A <--> B'], ['Labelled arrow', 'A -->|label| B'], ['Chained arrows', 'A --> B --> C'],
 	['Multiple endpoints', 'A & B --> C & D'], ['Arrow with ID', 'A e1@--> B'],
 	['Edge metadata', 'A e1@--> B\ne1@{ curve: linear, animate: true }'],
-	['Local icon', 'A@{ icon: "lucide:star", label: "Featured" }'],
 ]);
 const structure = snippets('Structure and styling', [
 	['Subgraph', 'subgraph group [Group]\n  A --> B\nend'],

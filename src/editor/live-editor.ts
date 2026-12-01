@@ -20,9 +20,6 @@ import { resolveDisplay } from '../rendering/overrides';
 import { applyEditorStyle } from '../styles/editor-style';
 import { applySourceHighlights } from '../styles/source-highlight';
 import { STYLE_RENDERER_VERSION } from '../styles/registry';
-import { DeleteDiagramModal } from '../ui/delete-diagram-modal';
-import { openAdvancedMermaidSettings } from '../ui/open-settings';
-import { formatFlowchart } from './flowchart-format';
 import { DiagramSyntaxSelector } from '../ui/diagram-syntax-selector';
 import { initializeDiagram, insertComponent, type SourceInsertion } from './syntax/source';
 import { insertConfiguration } from './syntax/configuration-insertion';
@@ -43,8 +40,6 @@ export class LiveEditor {
 	private readonly syncWindow: () => void;
 	private readonly fullScreenButton?: HTMLButtonElement;
 	private readonly syntax: DiagramSyntaxSelector;
-	private deleteDialog?: DeleteDiagramModal;
-	private deletingFence = false;
 	private css = '';
 	private cssBaseline = '';
 	private sourceBaseline = '';
@@ -64,7 +59,7 @@ export class LiveEditor {
 	private cancelCssTimer?: () => void;
 
 	constructor(private readonly app: App, private readonly settings: () => AdvancedMermaidSettings, private readonly bridge: SourceBridge,
-		private readonly file: () => string, private readonly close: () => void, toggleFullScreen?: () => void, fileBacked = false) {
+		private readonly file: () => string, private readonly close: () => void, toggleFullScreen?: () => void) {
 		const doc = bridge.parent.dom.ownerDocument;
 		this.element = createDetachedEl(doc, 'div', { cls: 'advanced-mermaid-editor' });
 		applyEditorStyle(this.element, settings().liveEditor.style);
@@ -78,10 +73,6 @@ export class LiveEditor {
 			this.fullScreenButton.addClass('advanced-mermaid-full-screen-toggle');
 			this.fullScreenButton.hidden = !settings().liveEditor.fullScreen;
 		}
-		const actions = header.createDiv({ cls: 'advanced-mermaid-editor-actions' });
-		this.button(actions, 'Settings', () => { void openAdvancedMermaidSettings(this.app); });
-		this.button(actions, 'Format', () => this.format());
-		if (!fileBacked) this.button(actions, 'Delete Diagram', () => this.confirmDelete());
 		const outputs = header.createDiv({ attr: { role: 'tablist', 'aria-label': 'Preview format' } });
 		for (const mode of ['pele', 'svg'] as const) this.tab(outputs, mode === 'svg' ? 'SVG' : 'Pele', () => this.selectOutput(mode), mode === 'pele');
 		const syntaxHost = this.element.createDiv();
@@ -205,19 +196,6 @@ export class LiveEditor {
 		this.applyLayout(this.element.clientWidth);
 		this.remeasure();
 	}
-	isDeletingFence(): boolean { return this.deletingFence; }
-	hasPendingDraft(): boolean { return this.cssDirty || this.conflict || this.nested.composing; }
-	isComposing(): boolean { return this.nested.composing; }
-	recoveryDraft(reason: string): { file: string; source: string; css: string; reason: string } {
-		return { file: this.file(), source: this.inputMode === 'mermaid' ? this.nested.state.doc.toString() : this.sourceBaseline, css: this.css, reason };
-	}
-	resetFromSource(): void {
-		this.clearCssTimer();
-		this.cssDirty = false;
-		this.conflict = false;
-		this.invalid = false;
-		this.sync({ force: true });
-	}
 	sourceAvailable(): boolean { return !!this.bridge.range(); }
 	private button(host: HTMLElement, text: string, action: () => void): HTMLButtonElement {
 		const button = host.createEl('button', { text, attr: { type: 'button' } }); button.addEventListener('click', action); return button;
@@ -291,47 +269,6 @@ export class LiveEditor {
 		} catch (error) { this.invalid = true; this.draftStatus.textContent = String(error); return false; }
 	}
 	canClose(): boolean { if (!this.nested.composing && this.flush()) return true; this.draftStatus.textContent += ' Finish composing, or copy or discard the draft before closing.'; return false; }
-	private format(): void {
-		if (!this.canEditSource('formatting')) return;
-		const source = this.bridge.source();
-		try {
-			const formatted = formatFlowchart(source, this.nested.state.facet(indentUnit));
-			if (formatted !== source && !this.bridge.commit(formatted)) throw new Error('The diagram is no longer available.');
-			this.draftStatus.textContent = formatted === source ? 'The diagram is already formatted.' : 'Diagram formatted.';
-			this.nested.focus();
-		} catch (error) { this.draftStatus.textContent = error instanceof Error ? error.message : String(error); }
-	}
-
-	private confirmDelete(): void {
-		if (!this.canEditSource('deleting the diagram')) return;
-		const expected = this.bridge.range();
-		if (!expected || !this.bridge.source() && expected.from === undefined) return;
-		const document = this.bridge.parent.state.doc;
-		this.deleteDialog?.close();
-		this.deleteDialog = new DeleteDiagramModal(this.app, expected.from === undefined, () => {
-			const current = this.bridge.range();
-			if (this.disposed) return;
-			if (!current || document !== this.bridge.parent.state.doc || expected.bodyFrom !== current.bodyFrom ||
-				expected.bodyTo !== current.bodyTo || this.hasPendingDraft()) {
-				this.draftStatus.textContent = 'The diagram changed. Review it before deleting.';
-				return;
-			}
-			this.deletingFence = current.from !== undefined;
-			if (!this.bridge.remove()) this.deletingFence = false;
-			else if (!this.deletingFence && !this.disposed) this.nested.focus();
-		});
-		this.deleteDialog.open();
-	}
-
-	private canEditSource(action: string): boolean {
-		if (this.disposed) return false;
-		if (this.nested.composing || !this.flush() || !this.selectInput('mermaid') || this.bridge.source() !== this.nested.state.doc.toString()) {
-			this.draftStatus.textContent = 'Resolve the current draft before ' + action + '.';
-			return false;
-		}
-		return true;
-	}
-
 	private insertSyntax(create: (source: string) => SourceInsertion): void {
 		if (this.disposed) return;
 		if (this.nested.composing || !this.flush()) { this.draftStatus.textContent = 'Resolve the current draft or finish composing before inserting syntax.'; return; }
@@ -467,10 +404,8 @@ export class LiveEditor {
 	}
 	destroy(recoveryReason?: string): void {
 		if (this.disposed) return;
-		if (recoveryReason || this.cssDirty || this.conflict) retainDraft(this.recoveryDraft(recoveryReason ?? 'Editor closed with an unsaved draft'));
+		if (recoveryReason || this.cssDirty || this.conflict) retainDraft({ file: this.file(), source: this.inputMode === 'mermaid' ? this.nested.state.doc.toString() : this.sourceBaseline, css: this.css, reason: recoveryReason ?? 'Editor closed with an unsaved draft' });
 		this.disposed = true;
-		this.deleteDialog?.close();
-		this.deleteDialog = undefined;
 		this.svgOutput = undefined;
 		this.scheduler.destroy();
 		this.resize?.disconnect();

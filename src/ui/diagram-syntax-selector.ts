@@ -45,7 +45,7 @@ export class DiagramSyntaxSelector extends Component {
 		this.components = componentLabel.createEl('select', { attr: { 'aria-label': 'Insert diagram component', title: 'Insert syntax at the current source position, replacing any selection.' } });
 		const presetName = 'Presets / Palette';
 		const presetLabel = this.host.createEl('label', { text: presetName });
-		this.presets = presetLabel.createEl('select', { cls: 'advanced-mermaid-preset-select', attr: { 'aria-label': presetName, title: 'Insert a saved class assignment or fill missing series colors.' } });
+		this.presets = presetLabel.createEl('select', { attr: { 'aria-label': presetName, title: 'Insert a saved class assignment or fill missing series colors.' } });
 		this.configuration = this.host.createEl('button', { text: 'Insert configuration', attr: { type: 'button', title: 'Add missing frontmatter configuration keys. Existing values are kept. Pele supports a subset of Mermaid configuration.' } });
 		this.docs = this.host.createEl('button', { text: 'Syntax Docs', attr: { type: 'button', title: 'Open official syntax documentation.' } });
 		this.registerDomEvent(this.diagrams, 'change', () => {
@@ -136,22 +136,12 @@ export class DiagramSyntaxSelector extends Component {
 		this.presets.createEl('option', { text: 'Select a preset or palette', attr: { value: '' } });
 		if (diagram) {
 			const presets = this.actions.presetLibrary();
-			const eligible = supportsPresetClasses(diagram.type)
-				? presets.filter(preset => supportsPresetAlias(diagram.type, preset.alias))
+			const aliases = supportsPresetClasses(diagram.type)
+				? presets.map(preset => preset.alias).filter(alias => supportsPresetAlias(diagram.type, alias))
 				: [];
-			if (eligible.length) {
+			if (aliases.length) {
 				const classes = this.presets.createEl('optgroup', { attr: { label: 'Preset classes' } });
-				for (const preset of eligible) {
-					const option = classes.createEl('option', { attr: { value: 'class:' + preset.alias, label: preset.alias } });
-					option.createSpan({ text: preset.alias });
-					const swatches = option.createSpan({ cls: 'advanced-mermaid-preset-swatches' });
-					for (const key of ['text', 'fill', 'stroke'] as const) {
-						const color = preset[key];
-						const swatch = swatches.createSpan({ cls: 'advanced-mermaid-preset-swatch', attr: { title: key + ': ' + (color ?? 'inherited'), 'aria-hidden': 'true' } });
-						swatch.textContent = key[0]!.toUpperCase();
-						if (color) swatch.style.setProperty('--advanced-mermaid-swatch', color);
-					}
-				}
+				for (const alias of aliases) classes.createEl('option', { text: alias, attr: { value: 'class:' + alias } });
 			}
 			if (supportsSeriesPalette(diagram.type) && categoryPalette(presets)) {
 				const palettes = this.presets.createEl('optgroup', { attr: { label: 'Series palettes' } });

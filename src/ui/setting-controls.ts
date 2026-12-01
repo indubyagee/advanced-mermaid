@@ -66,12 +66,12 @@ export function numberControl(row: Setting, name: string, get: () => number | nu
 	const slider = row.controlEl.createEl('input', { attr: { type: 'range', min: String(min), max: String(max), step: String(options.step ?? .1), 'aria-label': name + ' slider' } });
 	if (options.unit) row.controlEl.createSpan({ text: options.unit });
 	const reset = row.controlEl.createEl('button', { text: '↺', attr: { type: 'button', 'aria-label': 'Reset ' + name, title: optional ? 'Use inherited value' : 'Restore default' } });
-	const show = (): void => { const value = get(); text.step = options.step === 1 && (value == null || Number.isInteger(value)) ? '1' : 'any'; text.value = value == null ? '' : String(value); slider.value = String(Math.min(max, Math.max(min, value ?? fallback))); text.setCustomValidity(''); text.setAttribute('aria-invalid', 'false'); };
+	const show = (): void => { const value = get(); text.value = value == null ? '' : String(value); slider.value = String(Math.min(max, Math.max(min, value ?? fallback))); text.setCustomValidity(''); text.setAttribute('aria-invalid', 'false'); };
 	text.addEventListener('input', () => {
 		const raw = text.value; const value = Number(raw);
 		const valid = !text.validity.badInput && (raw === '' ? optional === true : Number.isFinite(value) && value >= min && value <= max && (options.step === 1 ? /^\d+$/.test(raw) : /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)));
 		text.setAttribute('aria-invalid', String(!valid)); text.setCustomValidity(valid ? '' : `Use ${min}–${max}${options.unit ?? ''}${optional ? ', or leave empty to inherit' : ''}.`);
-		if (valid) { if (options.step === 1) text.step = '1'; accept(raw === '' ? undefined : value); slider.value = String(raw === '' ? fallback : value); }
+		if (valid) { accept(raw === '' ? undefined : value); slider.value = String(raw === '' ? fallback : value); }
 	});
 	slider.addEventListener('input', () => { accept(Number(slider.value)); show(); });
 	reset.addEventListener('click', () => { accept(optional ? undefined : fallback); show(); });

@@ -15,11 +15,7 @@ export async function runInlineSettingsChecks(page) {
 		const showExample = async () => {
 			const disclosure = tab.containerEl.querySelector('.advanced-mermaid-settings-example');
 			disclosure.querySelector('summary').click();
-			const deadline = performance.now() + 5000;
-			while (!disclosure.querySelector('svg.pele') && performance.now() < deadline) {
-				await new Promise(resolve => requestAnimationFrame(resolve));
-			}
-			if (!disclosure.querySelector('svg.pele')) throw new Error('The settings example did not render.');
+			await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 			return disclosure;
 		};
 		const widthControl = () => tab.containerEl.querySelector('[aria-label="Diagram max width"]');

@@ -15,18 +15,6 @@ For example, select **Flowchart**, then choose **TB** from **Orientation**. Plac
 
 The component list follows the declaration even when it is edited manually. Declaration aliases such as `graph LR` and `agentflow-beta LR` use the corresponding family's snippets. An unrecognized declaration or incomplete frontmatter disables component/configuration insertion until repaired. The controls are hidden in the CSS tab. Active text composition and invalid/conflicting CSS drafts must be resolved before a syntax action can modify the note.
 
-## Syntax highlighting
-
-The Mermaid tab uses the diagram declaration to decide which words, operators, labels, and values to color. This applies to all 33 diagram families, in embedded and full-screen Live Editor sessions and when editing a standalone .mmd file. A missing or unrecognized declaration still allows comments and quoted strings to be highlighted.
-
-| Source | Earlier highlighting | 0.4.1 highlighting |
-| --- | --- | --- |
-| `A[style 42] --> B` in a Flowchart | The word and number could receive separate syntax colors. | The entire `style 42` label uses the String color. |
-| `actor Reader` and `Reader->>Desk: actor joins` in a Sequence diagram | Both occurrences of `actor` used the Keyword color. | The declaration uses the Keyword color. The message uses the String color. |
-| `Task :done, task1, 2026-01-01, 2d` in a Gantt diagram | The date and duration were split across several token colors. | `done` is a keyword, and the date and duration each use the Number and color literal style. |
-
-Change colors and weights under **Editor appearance → Syntax highlighting**. Existing settings apply to the new classifications.
-
 ## Preserving source
 
 Selecting a direction writes the family's declaration suffix or top-level `direction` statement. Changing only the orientation preserves the authored keyword, such as `graph`, and leaves nested directions intact. A staged choice pauses component and configuration insertion until the direction is selected, the source is edited, or the previous choice is restored. After switching families, edit any body statements that use the previous family's syntax.

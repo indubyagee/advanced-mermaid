@@ -26,7 +26,6 @@ export function sourceRoot(host: ParentNode): ShadowRoot {
 const createdFiles = new Map<string, { path: string }>();
 export const app = { plugins: { manifests: {}, plugins: {} }, vault: {
 	configDir: '.fixture-config',
-	on: () => ({}),
 	adapter: { exists: (path: string) => Promise.resolve(saved.has(path)), read: (path: string) => {
 		const data = saved.get(path);
 		return typeof data === 'string' ? Promise.resolve(data) : Promise.reject(new Error('Fixture file missing.'));
@@ -41,7 +40,7 @@ export const app = { plugins: { manifests: {}, plugins: {} }, vault: {
 		return Promise.resolve(file);
 	},
 	createBinary: (path: string, data: ArrayBuffer) => { saved.set(path, data); return Promise.resolve(); },
-}, metadataCache: { on: () => ({}) }, workspace: {
+}, workspace: {
 	detachLeavesOfType: () => {},
 	on: () => ({}),
 	getLeaf: () => ({
@@ -68,10 +67,6 @@ export { Language, defineLanguageFacet, ensureSyntaxTree, syntaxTree, foldedRang
 export { parser as markdownParser } from '@lezer/markdown';
 export { editorLivePreviewField, editorInfoField, installDomHelpers } from './obsidian';
 export { createInlineExtension } from '../src/editor/extension';
-export { FullScreenEditor, FullScreenView } from '../src/editor/full-screen';
-export { MermaidFileSessions } from '../src/editor/mermaid-file-session';
-export { MermaidEmbeds } from '../src/editor/mmd-embeds';
-export { mmdEmbedExtension } from '../src/editor/mmd-embed-extension';
 export { LiveEditor } from '../src/editor/live-editor';
 export { sourceBridge } from '../src/editor/source-bridge';
 export { normalizeSettings } from '../src/settings';

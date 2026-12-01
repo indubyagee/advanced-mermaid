@@ -1,6 +1,6 @@
 # Preset classes
 
-Open **Settings → Advanced Mermaid → General → Preset classes**. Select **Create preset**, or use **Edit** or **Delete** on a saved alias. Create and edit share the same color, alias, and stroke-width controls. **Edit preset text** edits the whole library. Deletion requires confirmation. If you rename an alias, update any references you want to keep using in your diagrams.
+Open **Settings → Advanced Mermaid → Preset classes**. Select **Create preset** to use the form or **Edit preset text** to edit the whole library. Both editors save only complete, valid entries. Cancel leaves the saved library alone; deletion requires confirmation. A renamed alias is not updated in notes.
 
 The 42 built-in classes are used when a vault has no saved preset library. Each class has an alias and optional text, fill, stroke, and stroke-width values. Colors stay fixed across themes. Empty fields inherit, and widths accept 0–20 px, including fractions. `YES` sets a 2 px stroke width and `NO` uses a transparent fill. If several classes match an element, later library entries override only the properties they define.
 
