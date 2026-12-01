@@ -2,7 +2,14 @@
 
 ## Unreleased
 
-## 0.4.1 — 2026-11-25
+## 0.4.1
+
+### Added
+
+- Open standalone `.mmd` files in the full-screen Live Editor and save source edits in the vault.
+- Open Advanced Mermaid settings, delete a diagram with undo, and format flowchart source from the Live Editor.
+- Preview preset colors in the Live Editor and edit or delete each saved preset from its settings row.
+- Animate identified flowchart edges and use local Lucide icons. Edge motion respects the system’s reduced-motion setting.
 
 ### Fixed
 
