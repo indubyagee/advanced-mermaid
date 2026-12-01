@@ -28,7 +28,7 @@ export function formatFlowchart(source: string, indentation: string): string {
 		if (!statement || statement.startsWith('%%')) return line;
 		if (/^end[ \t]*;?[ \t]*(?:%%.*)?$/.test(statement)) depth = Math.max(1, depth - 1);
 		const isSubgraph = /^subgraph[ \t]+/.test(statement);
-		const literal = !isSubgraph && !/["|%@#]|^(?:classDef|class|style|linkStyle|click)\b/.test(statement)
+		const literal = !isSubgraph && !/["|%#]|@\{|^(?:classDef|class|style|linkStyle|click)\b/.test(statement)
 			? statement.replace(bareLabel, '$1"$2"$3')
 			: statement;
 		const formatted = indentation.repeat(depth) + literal;
