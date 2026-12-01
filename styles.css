@@ -358,6 +358,22 @@
 }
 .advanced-mermaid-editor[data-layout="stacked"]:not([data-full-screen]) .advanced-mermaid-editor-columns { grid-template-columns: minmax(0, 1fr); }
 .advanced-mermaid-full-screen-view { overflow: auto; }
+
+@supports (appearance: base-select) {
+	.advanced-mermaid-preset-select,
+	.advanced-mermaid-preset-select::picker(select) { appearance: base-select; }
+	.advanced-mermaid-preset-select option { align-items: center; justify-content: space-between; gap: 1em; }
+	.advanced-mermaid-preset-swatches { display: inline-flex; gap: 0.25em; }
+	.advanced-mermaid-preset-swatch {
+		display: inline-flex; align-items: center; gap: 0.2em;
+		font-size: var(--font-smallest); color: var(--text-muted);
+	}
+	.advanced-mermaid-preset-swatch::after {
+		content: ''; inline-size: 0.8em; block-size: 0.8em;
+		border: 1px solid var(--background-modifier-border); border-radius: 0.2em;
+		background-color: var(--advanced-mermaid-swatch, transparent);
+	}
+}
 .advanced-mermaid-editor[data-full-screen] {
 	container: advanced-mermaid-full-screen / size;
 	display: flex;
