@@ -252,7 +252,7 @@ export async function runFullScreenLayoutChecks(page) {
 	try {
 		const toolbar = root.locator('.advanced-mermaid-editor-header');
 		const open = toolbar.getByRole('button', { name: 'Open full-screen' });
-		assert.deepEqual(await toolbar.locator('button').allTextContents(), ['Mermaid', 'CSS', 'Open full-screen', 'Pele', 'SVG']);
+		assert.deepEqual(await toolbar.locator('button').allTextContents(), ['Mermaid', 'CSS', 'Open full-screen', 'Settings', 'Format', 'Delete Diagram', 'Pele', 'SVG']);
 		assert(await open.evaluate(button => parseFloat(getComputedStyle(button.parentElement).borderInlineStartWidth) > 0));
 		await page.evaluate(() => { fullScreenFixture.host.style.cssText = 'width: 1200px; height: 680px'; });
 		await open.click();
