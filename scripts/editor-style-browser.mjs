@@ -13,7 +13,7 @@ export async function runEditorStyleChecks(page) {
 	await page.evaluate(() => {
 		const host = document.body.createDiv({ cls: 'editor-style-fixture' }); host.style.width = '900px';
 		const settings = fixture.normalizeSettings(null); const inline = fixture.createInlineExtension(fixture.app, () => settings);
-		const text = 'Before\n\n```pele\n---\ntitle: "Example"\n---\nflowchart LR\n A[Start] --> B[End]\n```\n\nAfter';
+		const text = 'Before\n\n```pele\n---\ntitle: "Example"\n---\nflowchart LR\n subgraph Group\n participant[style 42] --> B[End]\n end\n```\n\nAfter';
 		const language = new fixture.Language(fixture.defineLanguageFacet(), fixture.markdownParser);
 		const view = new fixture.EditorView({ parent: host, state: fixture.EditorState.create({ doc: text, extensions: [language, fixture.history(), fixture.editorInfoField, fixture.editorLivePreviewField, inline.extension] }) });
 		view.dispatch({ selection: { anchor: text.indexOf('flowchart') } }); view.focus(); inline.toggle();
@@ -198,8 +198,18 @@ async function checkSyntaxAppearance(page) {
 		edit('Diagram declaration color Dark', '#abcdef');
 		edit('Diagram declaration font weight', '400', 'change');
 		edit('Keyword font weight', '800', 'change');
+		const verifyRoles = () => {
+			const line = [...source.querySelectorAll('.cm-line')].find(row => row.textContent.includes('participant[style 42]'));
+			const label = line.querySelector('.am-source-string');
+			return {
+				label: label.textContent, color: getComputedStyle(label).color,
+				keywords: [...source.querySelectorAll('.am-source-keyword')].map(span => span.textContent),
+			};
+		};
+		const lightRoles = verifyRoles();
 		const light = [style('declaration'), style('keyword')];
 		document.body.classList.add('theme-dark');
+		const darkRoles = verifyRoles();
 		const dark = [style('declaration'), style('keyword')];
 		const invalid = edit('Diagram declaration color Dark', 'var(--invalid)').getAttribute('aria-invalid');
 		const saved = fixture.normalizeSettings(JSON.parse(JSON.stringify(settings))).liveEditor.style.syntax;
@@ -222,12 +232,17 @@ async function checkSyntaxAppearance(page) {
 		const nested = fixture.EditorView.findFromDOM(source.querySelector('.cm-editor'));
 		nested.dispatch({ changes: { from: 0, insert: '.pele { --pele-fg: #abc; }' } });
 		const css = style('property');
+		const cssHasNoMermaidDeclaration = !source.querySelector('.am-source-declaration');
+		const cssEditorText = nested.state.doc.toString();
 		inline.refresh();
-		return { swatches, light, dark, invalid, saved, resetDark, resetLight, frontmatter, resetKey, noteUnchanged, css };
+		return { swatches, light, dark, lightRoles, darkRoles, invalid, saved, resetDark, resetLight, frontmatter, resetKey,
+			noteUnchanged, css, cssHasNoMermaidDeclaration, cssEditorText };
 	});
 	assert.deepEqual(report.swatches, ['#334455', '#79c0ff']);
 	assert.deepEqual(report.light, [['rgb(171, 18, 52)', '400'], ['rgb(51, 68, 85)', '800']]);
 	assert.deepEqual(report.dark, [['rgb(171, 205, 239)', '400'], ['rgb(210, 168, 255)', '800']]);
+	assert.deepEqual(report.lightRoles, { label: 'style 42', color: 'rgb(51, 68, 85)', keywords: ['LR', 'subgraph', 'end'] });
+	assert.deepEqual(report.darkRoles, { label: 'style 42', color: 'rgb(126, 231, 135)', keywords: ['LR', 'subgraph', 'end'] });
 	assert.equal(report.invalid, 'true');
 	assert.deepEqual(report.saved, { declaration: { colors: { light: '#ab1234', dark: '#abcdef' }, weight: 400 }, keyword: { weight: 800 } });
 	assert.deepEqual(report.resetDark, ['rgb(121, 192, 255)', '700']);
@@ -235,5 +250,7 @@ async function checkSyntaxAppearance(page) {
 	assert.deepEqual(report.frontmatter, [['rgb(41, 69, 99)', '700'], ['rgb(121, 36, 21)', '500']]);
 	assert.deepEqual(report.resetKey, [['rgb(51, 68, 85)', '700'], ['rgb(121, 36, 21)', '500']]);
 	assert.deepEqual(report.css, ['rgb(24, 55, 89)', '600']);
+	assert.equal(report.cssHasNoMermaidDeclaration, true);
+	assert.equal(report.cssEditorText, '.pele { --pele-fg: #abc; }');
 	assert.ok(report.noteUnchanged);
 }

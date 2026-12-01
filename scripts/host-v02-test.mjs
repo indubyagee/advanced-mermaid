@@ -137,10 +137,10 @@ try {
 	await dialog.locator('[aria-label="Preset class alias"]').fill('NativeCustom'); await dialog.locator('[aria-label="Preset fill"]').fill('#12345680');
 	await dialog.getByRole('button', { name: 'Save', exact: true }).click();
 	settingsReport.formCreate = await page.evaluate(() => window.advancedMermaidV02Probe.settings.presets.some(preset => preset.alias === 'NativeCustom'));
-	await surface.locator('[aria-label="Preset class selection"]').selectOption('NativeCustom'); await surface.getByRole('button', { name: 'Edit', exact: true }).click();
+	await surface.locator('.setting-item').filter({ has: surface.getByText('NativeCustom', { exact: true }) }).getByRole('button', { name: 'Edit', exact: true }).click();
 	dialog = await findDialog('.advanced-mermaid-preset-dialog'); await dialog.locator('[aria-label="Preset class alias"]').fill('NativeRenamed'); await dialog.getByRole('button', { name: 'Save', exact: true }).click();
 	settingsReport.formRename = await page.evaluate(() => window.advancedMermaidV02Probe.settings.presets.some(preset => preset.alias === 'NativeRenamed'));
-	await surface.locator('[aria-label="Preset class selection"]').selectOption('NativeRenamed'); await surface.getByRole('button', { name: 'Delete', exact: true }).click();
+	await surface.locator('.setting-item').filter({ has: surface.getByText('NativeRenamed', { exact: true }) }).getByRole('button', { name: 'Delete', exact: true }).click();
 	settingsReport.deletePending = await page.evaluate(() => window.advancedMermaidV02Probe.settings.presets.some(preset => preset.alias === 'NativeRenamed'));
 	await (await findDialog('.advanced-mermaid-delete-preset-dialog')).getByRole('button', { name: 'Delete', exact: true }).click();
 	settingsReport.deleted = await page.evaluate(() => !window.advancedMermaidV02Probe.settings.presets.some(preset => preset.alias === 'NativeRenamed'));

@@ -184,6 +184,7 @@ async function checkPresetAndPalette(page, note) {
 		syntaxFixture.settings.presets = [...syntaxFixture.settings.presets, { alias: 'ToolbarReview', fill: '#26a421', text: '#26a421' }];
 		syntaxFixture.inline.refresh();
 	});
+	assert.equal(await menu.locator('option[value="class:ToolbarReview"] [title="fill: #26a421"]').count(), 1);
 	await menu.selectOption('class:ToolbarReview');
 	assert.match(await note(), /class NODE_ID ToolbarReview/);
 	assert.equal(await selection(), 'NODE_ID');
@@ -276,6 +277,8 @@ async function checkSyntaxDocsNavigation(page, button) {
 	const url = 'https://mermaid.ai/open-source/syntax/flowchart.html';
 	const context = page.context();
 	await page.waitForFunction(() => syntaxFixture.host.querySelector('.advanced-mermaid-editor-status').textContent.startsWith('Current'));
+	// Flush the visibility-triggered initial preview before observing navigation.
+	await page.getByRole('button', { name: 'Render now', exact: true }).click();
 	await page.evaluate(() => {
 		const original = fixture.DiagramController.prototype.setSource;
 		syntaxFixture.docsCheck = { state: syntaxFixture.view.state, original, renders: 0 };
