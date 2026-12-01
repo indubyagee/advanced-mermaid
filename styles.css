@@ -650,3 +650,25 @@ body:not(.theme-dark) .advanced-mermaid-editor[data-source-color-light="true"],
 	font-size: var(--font-smaller);
 	white-space: pre-wrap;
 }
+
+.advanced-mermaid-embed {
+	display: block;
+	min-width: 0;
+	max-width: 100%;
+}
+
+.advanced-mermaid-embed-controls {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-2);
+}
+
+.advanced-mermaid-embed-controls:not(:has(button:not([hidden]))) {
+	display: none;
+}
+
+/* Obsidian may keep its generic file card next to the source while the link is selected. */
+.cm-line.advanced-mermaid-embed-source + .internal-embed[src$=".mmd" i],
+.cm-line.advanced-mermaid-embed-source .internal-embed[src$=".mmd" i] {
+	display: none;
+}

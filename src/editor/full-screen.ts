@@ -17,9 +17,9 @@ export class FullScreenView extends ItemView {
 		this.message('Open a diagram from its Live Editor in the note.');
 	}
 
-	show(editor: LiveEditor, closed: () => void): void {
+	show(editor: LiveEditor, closed: () => void, surface = editor.element): void {
 		this.recovery?.close();
-		this.contentEl.replaceChildren(editor.element);
+		this.contentEl.replaceChildren(surface);
 		this.closed = closed;
 		editor.setFullScreen(true);
 	}
@@ -60,7 +60,16 @@ export class FullScreenEditor {
 
 	has(editor: LiveEditor): boolean { return this.active?.editor === editor; }
 
-	async open(editor: LiveEditor, origin: WorkspaceLeaf, current: () => boolean, restore: () => void, lost: () => void): Promise<void> {
+	reveal(editor: LiveEditor): boolean {
+		const active = this.active;
+		if (active?.editor !== editor) return false;
+		void this.workspace.revealLeaf(active.view.leaf).then(() => editor.focus())
+			.catch(() => { new Notice('Could not reveal the full-screen live editor.'); });
+		return true;
+	}
+
+	async open(editor: LiveEditor, origin: WorkspaceLeaf, current: () => boolean, restore: () => void, lost: () => void,
+		surface = editor.element): Promise<void> {
 		if (this.opening || this.disposed || !this.enabled()) return;
 		this.opening = true;
 		try {
@@ -107,7 +116,7 @@ export class FullScreenEditor {
 				restore();
 				void this.workspace.revealLeaf(origin).then(() => { if (current() && !this.has(editor)) editor.focus(); })
 					.catch(() => new Notice('The live editor returned to its note. Open the note tab to continue.'));
-			});
+			}, surface);
 			editor.focus();
 		} catch {
 			new Notice('Could not open the full-screen live editor.');

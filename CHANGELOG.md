@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Embed vault `.mmd` diagrams in notes and edit the shared file in the inline or full-screen Live Editor.
+
 ## 0.4.1
 
 ### Added
