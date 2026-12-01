@@ -1,7 +1,7 @@
 import { Annotation, Transaction, type ChangeSpec } from '@codemirror/state';
 import type { EditorView, ViewUpdate } from '@codemirror/view';
 import { isolateHistory } from '@codemirror/commands';
-import type { FenceRange } from './fences';
+export interface SourceRange { bodyFrom: number; bodyTo: number; empty: boolean }
 
 export const nestedOrigin = Annotation.define<boolean>();
 const forwardedOrigin = Annotation.define<symbol>();
@@ -23,13 +23,13 @@ export function sourceChange(previous: string, next: string): SourceChange | und
 }
 
 export interface SourceBridge {
-	parent: EditorView; range(): FenceRange | undefined; source(): string;
+	parent: EditorView; range(): SourceRange | undefined; source(): string;
 	commit(source: string, selection?: { from: number; to: number }): boolean; forward(update: ViewUpdate): void;
 	isForwarded(update: ViewUpdate): boolean;
 }
-export function sourceBridge(parent: EditorView, range: () => FenceRange | undefined): SourceBridge {
+export function sourceBridge(parent: EditorView, range: () => SourceRange | undefined): SourceBridge {
 	const forwarded = forwardedOrigin.of(Symbol());
-	const replaceBody = (block: FenceRange, source: string, selection?: { from: number; to: number }, origin?: Annotation<symbol>): void => {
+	const replaceBody = (block: SourceRange, source: string, selection?: { from: number; to: number }, origin?: Annotation<symbol>): void => {
 		const annotations: Annotation<unknown>[] = [Transaction.userEvent.of('input'), isolateHistory.of('full')];
 		if (origin) annotations.push(origin);
 		parent.dispatch({
