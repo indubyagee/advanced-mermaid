@@ -81,8 +81,6 @@ export class LiveEditor {
 		const actions = header.createDiv({ cls: 'advanced-mermaid-editor-actions' });
 		this.button(actions, 'Settings', () => { void openAdvancedMermaidSettings(this.app); });
 		this.button(actions, 'Format', () => this.format());
-		// Preserve the editor action name used in the user guide.
-		// eslint-disable-next-line obsidianmd/ui/sentence-case
 		this.button(actions, 'Delete Diagram', () => this.confirmDelete());
 		const outputs = header.createDiv({ attr: { role: 'tablist', 'aria-label': 'Preview format' } });
 		for (const mode of ['pele', 'svg'] as const) this.tab(outputs, mode === 'svg' ? 'SVG' : 'Pele', () => this.selectOutput(mode), mode === 'pele');
