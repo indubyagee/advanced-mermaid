@@ -20,6 +20,8 @@ import { originalSourceError, resolveFrontmatter } from '../styles/frontmatter';
 import { createZoomControls, zoomLimit } from '../ui/zoom-controls';
 import { hasPendingDiagramEnvironmentRefresh, observeDiagramEnvironment } from './environment';
 import { maskClusterTitleOverlaps } from './cluster-title-mask';
+import { applyEdgeMotion, flowchartEdgeMotion } from './edge-motion';
+import { resolveLocalIcon } from './local-icons';
 
 export interface ControllerOptions {
 	boundary?: HTMLElement;
@@ -48,6 +50,7 @@ export class DiagramController extends Component {
 	private request?: RenderRequest;
 	private result?: RenderResult;
 	private renderedSource?: string;
+	private motion: ReturnType<typeof flowchartEdgeMotion> = new Map();
 	private revision = 0;
 	private canvasRevision = 0;
 	private sourceRevision = 0;
@@ -164,9 +167,10 @@ export class DiagramController extends Component {
 		this.renderedSource = undefined;
 		this.actions.setValid(false);
 		const prepared = preparePeleSource(request.source);
+		this.motion = flowchartEdgeMotion(prepared.source);
 		const options: MountOptions = {
 			// The plugin fits the intrinsic SVG. Keep Pele independent of the fitted width.
-			zoom: this.zoomOptions, images: false, responsive: false, autoDirection: false,
+			zoom: this.zoomOptions, images: false, icons: resolveLocalIcon, responsive: false, autoDirection: false,
 			maxWidth: Number.MAX_SAFE_INTEGER,
 			fontSize: request.fontSize,
 			limit: prepared.limit,
@@ -191,7 +195,10 @@ export class DiagramController extends Component {
 		this.containerEl.dataset.category = isDiagramCategory(result.type) ? result.type : 'other';
 		this.containerEl.dataset.mermaidType = result.mermaidType;
 		const svg = this.host.querySelector<SVGSVGElement>('svg.pele');
-		if (svg) this.prepareSvg(svg);
+		if (svg) {
+			this.prepareSvg(svg);
+			applyEdgeMotion(svg, this.motion);
+		}
 		this.containerEl.classList.toggle('advanced-mermaid-fallback', !!this.configurationError);
 		this.host.hidden = false;
 		if (this.display) this.layout.update(result, this.display);

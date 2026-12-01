@@ -20,6 +20,7 @@ import { runDiagramStyleChecks } from './diagram-style-browser.mjs';
 import { runPelePaletteChecks } from './pele-palettes-browser.mjs';
 import { runSyntaxChecks } from './syntax-browser.mjs';
 import { runCanvasChecks } from './canvas-browser.mjs';
+import { runEdgeMotionChecks } from './edge-motion-browser.mjs';
 import { runSourceToolsChecks } from './source-tools-browser.mjs';
 import { runLiveExportChecks } from './live-export-browser.mjs';
 import { runRenderedExportChecks } from './rendered-export-browser.mjs';
@@ -51,6 +52,7 @@ try {
 	page.on('pageerror', error => console.error('Browser error:', error));
 	await page.goto(`http://127.0.0.1:${server.address().port}`);
 	await runRenderedScrollChecks(page);
+	await runEdgeMotionChecks(page);
 	await runSourceToolsChecks(page);
 	await runDiagramRefreshChecks(page);
 	await runDiagramEnvironmentChecks(page);

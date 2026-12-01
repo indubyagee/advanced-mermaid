@@ -184,6 +184,7 @@ async function checkPresetAndPalette(page, note) {
 		syntaxFixture.settings.presets = [...syntaxFixture.settings.presets, { alias: 'ToolbarReview', fill: '#26a421', text: '#26a421' }];
 		syntaxFixture.inline.refresh();
 	});
+	assert.equal(await menu.locator('option[value="class:ToolbarReview"] [title="fill: #26a421"]').count(), 1);
 	await menu.selectOption('class:ToolbarReview');
 	assert.match(await note(), /class NODE_ID ToolbarReview/);
 	assert.equal(await selection(), 'NODE_ID');
