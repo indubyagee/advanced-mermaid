@@ -28,6 +28,17 @@ export class MarkdownRenderChild {
 export class TFolder { constructor(readonly path = '/') {} }
 export class Component extends MarkdownRenderChild { constructor() { super(undefined as unknown as HTMLElement); } }
 export class ItemView extends Component {}
+export class TextFileView extends ItemView {}
+export function getIcon(name: string): SVGSVGElement | null {
+	if (name !== 'lucide-star' || typeof document === 'undefined') return null;
+	const namespace = 'http://www.w3.org/2000/svg';
+	const icon = document.createElementNS(namespace, 'svg');
+	icon.setAttribute('viewBox', '0 0 24 24');
+	const path = document.createElementNS(namespace, 'path');
+	path.setAttribute('d', 'M2 2L4 4');
+	icon.append(path);
+	return icon;
+}
 export class MarkdownView extends ItemView {}
 
 /** Lifecycle/processor registration adapter for testing the actual plugin entry. */
@@ -40,6 +51,7 @@ export class Plugin extends Component {
 	saveData(data: unknown): Promise<void> { this.data = data; return Promise.resolve(); }
 	registerEditorExtension(extension: unknown): void { this.extensions.push(extension); }
 	registerView(_type: string, _create: unknown): void {}
+	registerExtensions(_extensions: string[], _type: string): void {}
 	addCommand(_command: unknown): void {}
 	addSettingTab(_tab: unknown): void {}
 	registerEvent(_event: unknown): void {}

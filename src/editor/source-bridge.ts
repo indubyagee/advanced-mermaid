@@ -1,7 +1,7 @@
 import { Annotation, Transaction, type ChangeSpec } from '@codemirror/state';
 import type { EditorView, ViewUpdate } from '@codemirror/view';
 import { isolateHistory } from '@codemirror/commands';
-import type { FenceRange } from './fences';
+export interface SourceRange { bodyFrom: number; bodyTo: number; empty: boolean; from?: number; to?: number }
 
 export const nestedOrigin = Annotation.define<boolean>();
 const forwardedOrigin = Annotation.define<symbol>();
@@ -23,13 +23,14 @@ export function sourceChange(previous: string, next: string): SourceChange | und
 }
 
 export interface SourceBridge {
-	parent: EditorView; range(): FenceRange | undefined; source(): string;
+	parent: EditorView; range(): SourceRange | undefined; source(): string;
 	commit(source: string, selection?: { from: number; to: number }): boolean; forward(update: ViewUpdate): void;
 	isForwarded(update: ViewUpdate): boolean;
+	remove(): boolean;
 }
-export function sourceBridge(parent: EditorView, range: () => FenceRange | undefined): SourceBridge {
+export function sourceBridge(parent: EditorView, range: () => SourceRange | undefined): SourceBridge {
 	const forwarded = forwardedOrigin.of(Symbol());
-	const replaceBody = (block: FenceRange, source: string, selection?: { from: number; to: number }, origin?: Annotation<symbol>): void => {
+	const replaceBody = (block: SourceRange, source: string, selection?: { from: number; to: number }, origin?: Annotation<symbol>): void => {
 		const annotations: Annotation<unknown>[] = [Transaction.userEvent.of('input'), isolateHistory.of('full')];
 		if (origin) annotations.push(origin);
 		parent.dispatch({
@@ -44,6 +45,23 @@ export function sourceBridge(parent: EditorView, range: () => FenceRange | undef
 		commit(source, selection) {
 			const block = range(); if (!block) return false;
 			replaceBody(block, source, selection);
+			return true;
+		},
+		remove() {
+			const block = range();
+			if (!block) return false;
+			if (block.from === undefined || block.to === undefined) {
+				if (block.bodyTo === block.bodyFrom) return false;
+				replaceBody(block, '');
+				return true;
+			}
+			const doc = parent.state.doc;
+			const to = block.to < doc.length ? block.to + 1 : block.to;
+			const from = to === block.to && block.from > 0 ? block.from - 1 : block.from;
+			parent.dispatch({
+				changes: { from, to }, selection: { anchor: from }, effects: parent.scrollSnapshot(),
+				annotations: [Transaction.userEvent.of('delete'), isolateHistory.of('full')],
+			});
 			return true;
 		},
 		forward(update) {
