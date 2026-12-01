@@ -29,6 +29,16 @@ export class TFolder { constructor(readonly path = '/') {} }
 export class Component extends MarkdownRenderChild { constructor() { super(undefined as unknown as HTMLElement); } }
 export class ItemView extends Component {}
 export class TextFileView extends ItemView {}
+export function getIcon(name: string): SVGSVGElement | null {
+	if (name !== 'lucide-star' || typeof document === 'undefined') return null;
+	const namespace = 'http://www.w3.org/2000/svg';
+	const icon = document.createElementNS(namespace, 'svg');
+	icon.setAttribute('viewBox', '0 0 24 24');
+	const path = document.createElementNS(namespace, 'path');
+	path.setAttribute('d', 'M2 2L4 4');
+	icon.append(path);
+	return icon;
+}
 export class MarkdownView extends ItemView {}
 
 /** Lifecycle/processor registration adapter for testing the actual plugin entry. */
