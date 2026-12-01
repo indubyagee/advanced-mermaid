@@ -1,9 +1,10 @@
-import { Notice, Plugin, type MarkdownPostProcessorContext } from 'obsidian';
+import { Notice, Plugin, type TFile, type MarkdownPostProcessorContext } from 'obsidian';
 import { normalizeSettings, isFutureSettingsSchema, type AdvancedMermaidSettings } from './settings';
 import { AdvancedMermaidDiagram } from './rendering/diagram';
 import { scheduleDiagramEnvironmentRefresh } from './rendering/environment';
 import { AdvancedMermaidSettingTab } from './ui/settings-tab';
 import { createInlineExtension, type InlineExtension } from './editor/extension';
+import { MermaidFileView, mermaidFileViewType } from './editor/mermaid-file-view';
 import { RecoveryModal } from './ui/recovery-modal';
 import { FullScreenEditor, FullScreenView, fullScreenViewType } from './editor/full-screen';
 import { coversBlock, inlineOwner, observeOwnership, type InlineOwner, type OwnershipChange } from './editor/ownership';
@@ -12,6 +13,7 @@ interface RenderedBlock { element: HTMLElement; file: string; line: () => number
 
 export default class AdvancedMermaidPlugin extends Plugin {
 	settings!: AdvancedMermaidSettings;
+	private readonly fileEditors = new Map<TFile, MermaidFileView>();
 	private readonly diagrams = new Set<AdvancedMermaidDiagram>();
 	private refreshTimer?: number;
 	private saves = Promise.resolve();
@@ -28,6 +30,9 @@ export default class AdvancedMermaidPlugin extends Plugin {
 		if (this.futureSchema) new Notice('These diagram settings were saved by a newer plugin. Preferences will not be overwritten.');
 		const fullScreen = new FullScreenEditor(this.app.workspace, () => this.settings.liveEditor.fullScreen);
 		this.registerView(fullScreenViewType, leaf => new FullScreenView(leaf));
+		this.registerView(mermaidFileViewType, leaf => new MermaidFileView(leaf, () => this.settings, this.fileEditors));
+		try { this.registerExtensions(['mmd'], mermaidFileViewType); }
+		catch { new Notice('Advanced Mermaid could not associate .mmd files. Another plugin may already handle them.'); }
 		this.inline = createInlineExtension(this.app, () => this.settings, fullScreen);
 		this.registerEditorExtension(this.inline.extension);
 		this.addCommand({ id: 'toggle-inline-editor', name: 'Toggle inline editor', editorCheckCallback: (checking, editor) => this.inline?.toggle(checking, editor) ?? false });
@@ -93,6 +98,7 @@ export default class AdvancedMermaidPlugin extends Plugin {
 			this.persistSettings();
 			for (const child of this.diagrams) child.updateSettings();
 			this.inline?.refresh();
+			for (const view of this.fileEditors.values()) view.refresh();
 		}, 250);
 	}
 
