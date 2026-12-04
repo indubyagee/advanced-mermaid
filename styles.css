@@ -280,6 +280,7 @@
 	gap: 6px;
 }
 .advanced-mermaid-editor-header { justify-content: space-between; margin-bottom: 12px; }
+.advanced-mermaid-editor-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .advanced-mermaid-editor-header [aria-label="Preview format"] { margin-inline-start: auto; }
 .advanced-mermaid-full-screen-action {
 	display: flex;
@@ -358,6 +359,36 @@
 }
 .advanced-mermaid-editor[data-layout="stacked"]:not([data-full-screen]) .advanced-mermaid-editor-columns { grid-template-columns: minmax(0, 1fr); }
 .advanced-mermaid-full-screen-view { overflow: auto; }
+
+@media (prefers-reduced-motion: no-preference) {
+	.advanced-mermaid-mount .pele-edge[data-advanced-mermaid-motion] > path:not(.pele-marker) {
+		stroke-dasharray: 8 5;
+		animation: advanced-mermaid-edge-motion 1.4s linear infinite;
+	}
+	.advanced-mermaid-mount .pele-edge[data-advanced-mermaid-motion="fast"] > path:not(.pele-marker) {
+		animation-duration: 0.55s;
+	}
+}
+
+@keyframes advanced-mermaid-edge-motion {
+	to { stroke-dashoffset: -13; }
+}
+
+@supports (appearance: base-select) {
+	.advanced-mermaid-preset-select,
+	.advanced-mermaid-preset-select::picker(select) { appearance: base-select; }
+	.advanced-mermaid-preset-select option { align-items: center; justify-content: space-between; gap: 1em; }
+	.advanced-mermaid-preset-swatches { display: inline-flex; gap: 0.25em; }
+	.advanced-mermaid-preset-swatch {
+		display: inline-flex; align-items: center; gap: 0.2em;
+		font-size: var(--font-smallest); color: var(--text-muted);
+	}
+	.advanced-mermaid-preset-swatch::after {
+		content: ''; inline-size: 0.8em; block-size: 0.8em;
+		border: 1px solid var(--background-modifier-border); border-radius: 0.2em;
+		background-color: var(--advanced-mermaid-swatch, transparent);
+	}
+}
 .advanced-mermaid-editor[data-full-screen] {
 	container: advanced-mermaid-full-screen / size;
 	display: flex;
@@ -618,4 +649,26 @@ body:not(.theme-dark) .advanced-mermaid-editor[data-source-color-light="true"],
 	color: var(--text-error);
 	font-size: var(--font-smaller);
 	white-space: pre-wrap;
+}
+
+.advanced-mermaid-embed {
+	display: block;
+	min-width: 0;
+	max-width: 100%;
+}
+
+.advanced-mermaid-embed-controls {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-2);
+}
+
+.advanced-mermaid-embed-controls:not(:has(button:not([hidden]))) {
+	display: none;
+}
+
+/* Obsidian may keep its generic file card next to the source while the link is selected. */
+.cm-line.advanced-mermaid-embed-source + .internal-embed[src$=".mmd" i],
+.cm-line.advanced-mermaid-embed-source .internal-embed[src$=".mmd" i] {
+	display: none;
 }
