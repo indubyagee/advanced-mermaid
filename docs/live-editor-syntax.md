@@ -2,6 +2,8 @@
 
 Open a complete top-level `pele` or `mermaid` code block in **Live editor**. The Mermaid source tab provides syntax controls for the active diagram.
 
+Open the [syntax highlighting examples](syntax-highlighting-examples.md) in Obsidian to compare highlighted source across 27 diagram types.
+
 | Control | Behavior |
 | --- | --- |
 | **Diagram** | Select from 33 families and 41 declaration choices, including State variants, C4 levels and Railroad notations. For a family with orientations, this stages the choice. |
