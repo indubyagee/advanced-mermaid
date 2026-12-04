@@ -360,6 +360,20 @@
 .advanced-mermaid-editor[data-layout="stacked"]:not([data-full-screen]) .advanced-mermaid-editor-columns { grid-template-columns: minmax(0, 1fr); }
 .advanced-mermaid-full-screen-view { overflow: auto; }
 
+@media (prefers-reduced-motion: no-preference) {
+	.advanced-mermaid-mount .pele-edge[data-advanced-mermaid-motion] > path:not(.pele-marker) {
+		stroke-dasharray: 8 5;
+		animation: advanced-mermaid-edge-motion 1.4s linear infinite;
+	}
+	.advanced-mermaid-mount .pele-edge[data-advanced-mermaid-motion="fast"] > path:not(.pele-marker) {
+		animation-duration: 0.55s;
+	}
+}
+
+@keyframes advanced-mermaid-edge-motion {
+	to { stroke-dashoffset: -13; }
+}
+
 @supports (appearance: base-select) {
 	.advanced-mermaid-preset-select,
 	.advanced-mermaid-preset-select::picker(select) { appearance: base-select; }
