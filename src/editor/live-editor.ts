@@ -196,6 +196,7 @@ export class LiveEditor {
 		this.applyLayout(this.element.clientWidth);
 		this.remeasure();
 	}
+	hasPendingDraft(): boolean { return this.cssDirty || this.conflict || this.nested.composing; }
 	sourceAvailable(): boolean { return !!this.bridge.range(); }
 	private button(host: HTMLElement, text: string, action: () => void): HTMLButtonElement {
 		const button = host.createEl('button', { text, attr: { type: 'button' } }); button.addEventListener('click', action); return button;
