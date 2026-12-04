@@ -44,6 +44,7 @@ export class LiveEditor {
 	private readonly fullScreenButton?: HTMLButtonElement;
 	private readonly syntax: DiagramSyntaxSelector;
 	private deleteDialog?: DeleteDiagramModal;
+	private deletingFence = false;
 	private css = '';
 	private cssBaseline = '';
 	private sourceBaseline = '';
@@ -78,7 +79,7 @@ export class LiveEditor {
 			this.fullScreenButton.hidden = !settings().liveEditor.fullScreen;
 		}
 		const actions = header.createDiv({ cls: 'advanced-mermaid-editor-actions' });
-		this.button(actions, 'Settings', () => openAdvancedMermaidSettings(this.app));
+		this.button(actions, 'Settings', () => { void openAdvancedMermaidSettings(this.app); });
 		this.button(actions, 'Format', () => this.format());
 		// Preserve the editor action name used in the user guide.
 		// eslint-disable-next-line obsidianmd/ui/sentence-case
@@ -206,6 +207,7 @@ export class LiveEditor {
 		this.applyLayout(this.element.clientWidth);
 		this.remeasure();
 	}
+	isDeletingFence(): boolean { return this.deletingFence; }
 	hasPendingDraft(): boolean { return this.cssDirty || this.conflict || this.nested.composing; }
 	sourceAvailable(): boolean { return !!this.bridge.range(); }
 	private button(host: HTMLElement, text: string, action: () => void): HTMLButtonElement {
@@ -305,7 +307,9 @@ export class LiveEditor {
 				this.draftStatus.textContent = 'The diagram changed. Review it before deleting.';
 				return;
 			}
-			if (this.bridge.remove() && !this.disposed) this.nested.focus();
+			this.deletingFence = current.from !== undefined;
+			if (!this.bridge.remove()) this.deletingFence = false;
+			else if (!this.deletingFence && !this.disposed) this.nested.focus();
 		});
 		this.deleteDialog.open();
 	}
